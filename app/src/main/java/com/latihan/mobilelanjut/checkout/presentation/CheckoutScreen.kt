@@ -20,16 +20,19 @@ import com.latihan.mobilelanjut.checkout.domain.ProcessCheckoutUseCase
 
 @Composable
 fun CheckoutScreen() {
-    val accent = Color(0xFF4338CA)
+    val accent = Color(0xFF0F766E)
     val useCase = remember { ProcessCheckoutUseCase(OrderRepositoryImpl()) }
     val items = remember {
         listOf(
-            OrderItem("1", "Sensor Suhu IoT", 65_000L, 2),
-            OrderItem("2", "Kabel Jumper", 20_000L, 1)
+            OrderItem("1", "Mechanical Keyboard", 350_000L, 1),
+            OrderItem("2", "Mouse Wireless", 125_000L, 1),
+            OrderItem("3", "USB-C Hub 6-in-1", 150_000L, 2)
         )
     }
     var promoInput by remember { mutableStateOf("") }
     var summary by remember { mutableStateOf(useCase(items, null)) }
+    var promoStatus by remember { mutableStateOf("Masukkan kode promo RENO20 untuk diskon 20%.") }
+    var isPromoValid by remember { mutableStateOf<Boolean?>(null) }
 
     Column(
         modifier = Modifier
@@ -83,13 +86,35 @@ fun CheckoutScreen() {
         OutlinedTextField(
             value = promoInput,
             onValueChange = { promoInput = it },
-            label = { Text("Kode Promo") },
+            label = { Text("Kode Promo (coba: RENO20)") },
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp)
         )
 
+        Text(
+            text = promoStatus,
+            fontSize = 12.sp,
+            color = when (isPromoValid) {
+                true -> Color(0xFF0F766E)
+                false -> Color(0xFFDC2626)
+                null -> Color(0xFF64748B)
+            }
+        )
+
         Button(
-            onClick = { summary = useCase(items, promoInput) },
+            onClick = {
+                summary = useCase(items, promoInput)
+                if (promoInput.isBlank()) {
+                    isPromoValid = null
+                    promoStatus = "Belum ada kode promo yang dimasukkan."
+                } else if (summary.discount > 0L) {
+                    isPromoValid = true
+                    promoStatus = "Kode promo valid! Diskon 20% berhasil diterapkan."
+                } else {
+                    isPromoValid = false
+                    promoStatus = "Kode promo tidak berlaku. Coba gunakan: RENO20"
+                }
+            },
             colors = ButtonDefaults.buttonColors(containerColor = accent),
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth()
@@ -99,7 +124,7 @@ fun CheckoutScreen() {
 
         Card(
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFFEEF2FF))
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFECFDF5))
         ) {
             Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
                 Text("Subtotal: Rp ${summary.subtotal}")
